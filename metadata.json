@@ -1,0 +1,6 @@
+{
+  "name": "Live Disruption Shield",
+  "description": "A self-healing travel planner that automatically replans activities when disruptions occur.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

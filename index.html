@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Disruption Shield – Self-Healing Travel Planner</title>
+    <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0a;
+            --card-bg: #161616;
+            --accent: #3b82f6;
+            --accent-glow: rgba(59, 130, 246, 0.2);
+            --rain-accent: #f59e0b;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: #e5e5e5;
+            min-height: 100vh;
+        }
+        .glass {
+            background: rgba(22, 22, 22, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .activity-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .activity-card.changed {
+            border-left: 4px solid var(--rain-accent);
+            background: rgba(245, 158, 11, 0.05);
+            animation: highlight 1s ease-out;
+        }
+        @keyframes highlight {
+            0% { background: rgba(245, 158, 11, 0.2); }
+            100% { background: rgba(245, 158, 11, 0.05); }
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-5xl mx-auto">
+        <!-- Header -->
+        <header class="mb-12 text-center">
+            <h1 class="text-4xl md:text-5xl font-bold tracking-tight mb-2 text-white">
+                Live Disruption <span class="text-blue-500">Shield</span>
+            </h1>
+            <p class="text-gray-400 font-light">Self-Healing Travel Intelligent Planner</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Input Panel -->
+            <aside class="space-y-6">
+                <div class="glass p-6 rounded-2xl space-y-4">
+                    <h2 class="text-xs uppercase tracking-widest text-gray-500 font-bold mb-4">Trip Configuration</h2>
+                    
+                    <div class="space-y-1">
+                        <label class="text-xs text-gray-400 ml-1">Destination</label>
+                        <input type="text" id="destination" placeholder="e.g. Tokyo, Paris..." class="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all">
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="text-xs text-gray-400 ml-1">Budget ($)</label>
+                        <input type="number" id="budget" placeholder="1000" class="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all">
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="text-xs text-gray-400 ml-1">Interests</label>
+                        <input type="text" id="interests" placeholder="e.g. History, Food, Arts" class="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all">
+                    </div>
+
+                    <button onclick="generateItinerary()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-4 rounded-xl transition-all shadow-lg shadow-blue-900/20 active:scale-95 cursor-pointer">
+                        Generate Itinerary
+                    </button>
+                </div>
+
+                <div id="reasoning-panel" class="hidden glass p-6 rounded-2xl border-orange-500/30 bg-orange-500/5">
+                    <h2 class="text-xs uppercase tracking-widest text-orange-500 font-bold mb-3 flex items-center gap-2">
+                        <span>Shield Log</span>
+                    </h2>
+                    <p id="reasoning-text" class="text-sm text-gray-300 leading-relaxed"></p>
+                </div>
+            </aside>
+
+            <!-- Display Panel -->
+            <main class="lg:col-span-2 space-y-8">
+                <div id="itinerary-display" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Placeholder/Instructions -->
+                    <div class="md:col-span-3 py-20 text-center glass rounded-2xl border-dashed border-white/5">
+                        <p class="text-gray-500">Configure your trip to begin planning</p>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        let currentItinerary = [];
+        let weatherStatus = ["Sunny", "Sunny", "Sunny"];
+
+        const outdoorKeywords = ["beach", "waterfall", "fort", "market", "park", "hiking", "walking tour", "garden", "outdoor", "temple", "square"];
+        const indoorAlternatives = [
+            { name: "National History Museum", type: "Indoor" },
+            { name: "Artisanal Coffee Brewery", type: "Indoor" },
+            { name: "Contemporary Art Gallery", type: "Indoor" },
+            { name: "Luxury Shopping Arcade", type: "Indoor" },
+            { name: "Traditional Tea House", type: "Indoor" },
+            { name: "Cooking Masterclass", type: "Indoor" },
+            { name: "Virtual Reality Center", type: "Indoor" }
+        ];
+
+        function isOutdoor(activityName) {
+            return outdoorKeywords.some(keyword => activityName.toLowerCase().includes(keyword));
+        }
+
+        function generateItinerary() {
+            const dest = document.getElementById('destination').value || 'Unknown City';
+            const interests = document.getElementById('interests').value || 'Exploration';
+            
+            currentItinerary = [
+                {
+                    day: 1,
+                    activities: [
+                        { name: "Old City Fort Visit", type: "Outdoor", reason: "Initial Plan" },
+                        { name: "Traditional Food Market", type: "Outdoor", reason: "Initial Plan" },
+                        { name: "Skyline Bar", type: "Indoor", reason: "Initial Plan" }
+                    ]
+                },
+                {
+                    day: 2,
+                    activities: [
+                        { name: "Mountain Hiking Trail", type: "Outdoor", reason: "Initial Plan" },
+                        { name: "Central Botanic Garden", type: "Outdoor", reason: "Initial Plan" },
+                        { name: "Riverside Walking Tour", type: "Outdoor", reason: "Initial Plan" }
+                    ]
+                },
+                {
+                    day: 3,
+                    activities: [
+                        { name: "Coastal Beach Day", type: "Outdoor", reason: "Initial Plan" },
+                        { name: "Local Craft Market", type: "Outdoor", reason: "Initial Plan" },
+                        { name: "Jazz Club Session", type: "Indoor", reason: "Initial Plan" }
+                    ]
+                }
+            ];
+
+            weatherStatus = ["Sunny", "Sunny", "Sunny"];
+            document.getElementById('reasoning-panel').classList.add('hidden');
+            renderItinerary();
+        }
+
+        function simulateRain(dayIndex) {
+            document.getElementById('reasoning-panel').classList.remove('hidden');
+            weatherStatus[dayIndex] = "Heavy Rain";
+            replanDay(dayIndex);
+        }
+
+        function replanDay(dayIndex) {
+            const day = currentItinerary[dayIndex];
+            let changesCount = 0;
+            let reasoning = `Day ${dayIndex + 1} Weather Alert: Heavy rain detected. Engaging Disruption Shield. <br><br>`;
+
+            day.activities = day.activities.map((activity, idx) => {
+                if (isOutdoor(activity.name)) {
+                    const alt = indoorAlternatives[Math.floor(Math.random() * indoorAlternatives.length)];
+                    reasoning += `• Replaced <b>${activity.name}</b> (Outdoor) with <b>${alt.name}</b> (Indoor).<br>`;
+                    changesCount++;
+                    return { ...alt, changed: true, original: activity.name };
+                }
+                return activity;
+            });
+
+            if (changesCount === 0) {
+                reasoning = "Check complete. No outdoor activities in path. Schedule maintained.";
+            } else {
+                reasoning += `<br>Shield status: Day ${dayIndex + 1} finalized (Indoor-safe).`;
+            }
+
+            document.getElementById('reasoning-text').innerHTML = reasoning;
+            renderItinerary();
+        }
+
+        function renderItinerary() {
+            const display = document.getElementById('itinerary-display');
+            display.innerHTML = '';
+
+            currentItinerary.forEach((day, idx) => {
+                const dayCard = document.createElement('div');
+                dayCard.className = 'space-y-4';
+                
+                const isRainy = weatherStatus[idx] === "Heavy Rain";
+                const weatherClass = isRainy ? 'text-orange-500' : 'text-blue-400';
+
+                dayCard.innerHTML = `
+                    <div class="glass p-5 rounded-2xl border-white/5 h-full flex flex-col">
+                        <div class="flex justify-between items-center mb-6">
+                            <div>
+                                <h3 class="text-sm font-bold text-gray-500 uppercase tracking-widest mb-1">Day ${day.day}</h3>
+                                <p class="text-xs mono ${weatherClass}">${weatherStatus[idx]}</p>
+                            </div>
+                            ${!isRainy ? `<button onclick="simulateRain(${idx})" class="text-[10px] bg-white/5 hover:bg-orange-500 hover:text-white px-3 py-1 rounded-lg border border-white/10 transition-all font-semibold uppercase tracking-tighter cursor-pointer">Simulate Rain</button>` : ''}
+                        </div>
+                        
+                        <div class="space-y-3 flex-grow">
+                            ${day.activities.map(act => `
+                                <div class="activity-card p-3 rounded-xl border border-white/5 ${act.changed ? 'changed' : 'bg-white/5'}">
+                                    <h4 class="text-sm font-medium ${act.changed ? 'text-orange-200' : 'text-gray-200'}">${act.name}</h4>
+                                    <div class="flex items-center justify-between mt-1">
+                                        <span class="text-[10px] text-gray-500 uppercase font-bold">${act.type}</span>
+                                        ${act.changed ? `<span class="text-[9px] text-orange-500 font-mono">REPLANNED</span>` : ''}
+                                    </div>
+                                    ${act.changed ? `<p class="text-[10px] text-gray-500 italic mt-1">Replaced ${act.original}</p>` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+                display.appendChild(dayCard);
+            });
+        }
+    </script>
+</body>
+</html>
